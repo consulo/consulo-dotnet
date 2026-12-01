@@ -10,6 +10,7 @@ import consulo.execution.debug.XDebugSession;
 import consulo.execution.debug.XSourcePosition;
 import consulo.execution.debug.evaluation.XDebuggerEditorsProviderBase;
 import consulo.language.Language;
+import consulo.language.LanguageRegistry;
 import consulo.language.file.LanguageFileType;
 import consulo.language.plain.PlainTextFileType;
 import consulo.language.psi.PsiElement;
@@ -78,7 +79,7 @@ public class DotNetEditorsProvider extends XDebuggerEditorsProviderBase {
 
         DotNetDebuggerProvider debuggerProvider = context == null ? null : DotNetDebuggerProviders.findByPsiFile(context.getContainingFile());
         if (debuggerProvider == null) {
-            debuggerProvider = DotNetDebuggerProvider.getProvider(myLanguageFileType.getLanguage());
+            debuggerProvider = DotNetDebuggerProvider.getProvider(myLanguageFileType.getLanguage().getID());
         }
 
         if (debuggerProvider == null) {
@@ -99,7 +100,12 @@ public class DotNetEditorsProvider extends XDebuggerEditorsProviderBase {
         if (provider == null) {
             return List.of(myLanguageFileType.getLanguage());
         }
-        return List.of(provider.getEditorLanguage());
+
+        Language language = LanguageRegistry.getInstance().findLanguage(provider.getEditorLanguageId());
+        if (language == null) {
+            return List.of(myLanguageFileType.getLanguage());
+        }
+        return List.of(language);
     }
 
     @Override

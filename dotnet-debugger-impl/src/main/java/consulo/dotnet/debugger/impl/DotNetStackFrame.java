@@ -281,9 +281,8 @@ public class DotNetStackFrame extends XStackFrame {
 
             PsiElement psiElement = DotNetSourcePositionUtil.resolveTargetPsiElement(myDebuggerContext, myFrameProxy);
             if (psiElement != null) {
-                AccessRule.read(() ->
-                {
-                    DotNetDebuggerProvider provider = DotNetDebuggerProvider.getProvider(psiElement.getLanguage());
+                AccessRule.read(() -> {
+                    DotNetDebuggerProvider provider = DotNetDebuggerProvider.getProvider(psiElement.getLanguageId());
                     if (provider == null) {
                         return;
                     }

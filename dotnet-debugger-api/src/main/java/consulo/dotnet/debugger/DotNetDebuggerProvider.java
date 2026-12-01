@@ -27,7 +27,6 @@ import consulo.dotnet.psi.DotNetType;
 import consulo.execution.debug.XSourcePosition;
 import consulo.execution.debug.evaluation.XDebuggerEvaluator;
 import consulo.execution.debug.frame.XNamedValue;
-import consulo.language.Language;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiNameIdentifierOwner;
@@ -45,11 +44,11 @@ import java.util.function.Consumer;
 @ExtensionAPI(ComponentScope.APPLICATION)
 public abstract class DotNetDebuggerProvider {
     @Nullable
-    public static DotNetDebuggerProvider getProvider(@Nullable Language language) {
-        if (language == null) {
+    public static DotNetDebuggerProvider getProvider(@Nullable String languageId) {
+        if (languageId == null) {
             return null;
         }
-        return Application.get().getExtensionPoint(DotNetDebuggerProvider.class).findFirstSafe(it -> it.getEditorLanguage() == language);
+        return Application.get().getExtensionPoint(DotNetDebuggerProvider.class).findFirstSafe(it -> it.getEditorLanguageId().equals(languageId));
     }
 
     public abstract PsiFile createExpressionCodeFragment(Project project,
@@ -100,8 +99,8 @@ public abstract class DotNetDebuggerProvider {
 
     @RequiredReadAction
     public boolean isSupported(PsiFile psiFile) {
-        return psiFile.getLanguage() == getEditorLanguage();
+        return getEditorLanguageId().equals(psiFile.getLanguageId());
     }
 
-    public abstract Language getEditorLanguage();
+    public abstract String getEditorLanguageId();
 }

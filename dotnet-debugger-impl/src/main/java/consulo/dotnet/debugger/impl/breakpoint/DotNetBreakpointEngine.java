@@ -63,7 +63,7 @@ public class DotNetBreakpointEngine {
             return null;
         }
 
-        final DotNetDebuggerProvider provider = DotNetDebuggerProvider.getProvider(conditionExpression.getLanguage());
+        final DotNetDebuggerProvider provider = DotNetDebuggerProvider.getProvider(conditionExpression.getLanguageId());
         if (provider != null) {
             return AccessRule.read(() -> {
                 Document document = virtualFile.isValid() ? FileDocumentManager.getInstance().getDocument(virtualFile) : null;

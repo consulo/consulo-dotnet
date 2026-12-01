@@ -17,91 +17,77 @@
 package consulo.dotnet.debugger.impl;
 
 import consulo.annotation.access.RequiredReadAction;
+import consulo.document.Document;
+import consulo.document.util.TextRange;
 import consulo.dotnet.debugger.DotNetDebugContext;
 import consulo.dotnet.debugger.DotNetDebuggerProvider;
+import consulo.dotnet.debugger.proxy.DotNetStackFrameProxy;
 import consulo.execution.debug.XSourcePosition;
 import consulo.execution.debug.breakpoint.XExpression;
 import consulo.execution.debug.evaluation.XDebuggerEvaluator;
-import consulo.document.Document;
-import consulo.document.util.TextRange;
-import consulo.dotnet.debugger.proxy.DotNetStackFrameProxy;
 import consulo.language.file.LanguageFileType;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiFile;
 import consulo.project.Project;
 import consulo.virtualFileSystem.fileType.FileType;
-
 import org.jspecify.annotations.Nullable;
 
 /**
  * @author VISTALL
  * @since 16-Oct-17
  */
-public class DotNetDebuggerEvaluator extends XDebuggerEvaluator
-{
-	private DotNetStackFrameProxy myFrameProxy;
-	private DotNetDebugContext myDebuggerContext;
+public class DotNetDebuggerEvaluator extends XDebuggerEvaluator {
+    private DotNetStackFrameProxy myFrameProxy;
+    private DotNetDebugContext myDebuggerContext;
 
-	public DotNetDebuggerEvaluator(DotNetStackFrameProxy frameProxy, DotNetDebugContext debuggerContext)
-	{
-		myFrameProxy = frameProxy;
-		myDebuggerContext = debuggerContext;
-	}
+    public DotNetDebuggerEvaluator(DotNetStackFrameProxy frameProxy, DotNetDebugContext debuggerContext) {
+        myFrameProxy = frameProxy;
+        myDebuggerContext = debuggerContext;
+    }
 
-	@Nullable
-	@Override
-	@RequiredReadAction
-	public TextRange getExpressionRangeAtOffset(Project project, Document document, int offset, boolean sideEffectsAllowed)
-	{
-		PsiFile psiFile = PsiDocumentManager.getInstance(project).getPsiFile(document);
-		if(psiFile == null)
-		{
-			return null;
-		}
+    @Nullable
+    @Override
+    @RequiredReadAction
+    public TextRange getExpressionRangeAtOffset(Project project, Document document, int offset, boolean sideEffectsAllowed) {
+        PsiFile psiFile = PsiDocumentManager.getInstance(project).getPsiFile(document);
+        if (psiFile == null) {
+            return null;
+        }
 
-		DotNetDebuggerProvider provider = DotNetDebuggerProvider.getProvider(psiFile.getLanguage());
-		if(provider != null)
-		{
-			return provider.getExpressionRangeAtOffset(psiFile, offset, sideEffectsAllowed);
-		}
-		return null;
-	}
+        DotNetDebuggerProvider provider = DotNetDebuggerProvider.getProvider(psiFile.getLanguageId());
+        if (provider != null) {
+            return provider.getExpressionRangeAtOffset(psiFile, offset, sideEffectsAllowed);
+        }
+        return null;
+    }
 
-	@Override
-	public boolean isCodeFragmentEvaluationSupported()
-	{
-		return false;
-	}
+    @Override
+    public boolean isCodeFragmentEvaluationSupported() {
+        return false;
+    }
 
-	@Override
-	public void evaluate(XExpression expression, XEvaluationCallback callback, @Nullable XSourcePosition expressionPosition)
-	{
-		DotNetDebuggerProvider provider = DotNetDebuggerProvider.getProvider(expression.getLanguage());
-		if(provider != null)
-		{
-			if(provider.getEditorLanguage() == expression.getLanguage())
-			{
-				provider.evaluate(myFrameProxy, myDebuggerContext, expression.getExpression(), null, callback, expressionPosition);
-			}
-		}
-	}
+    @Override
+    public void evaluate(XExpression expression, XEvaluationCallback callback, @Nullable XSourcePosition expressionPosition) {
+        DotNetDebuggerProvider provider = DotNetDebuggerProvider.getProvider(expression.getLanguageId());
+        if (provider != null) {
+            if (provider.getEditorLanguageId().equals(expression.getLanguageId())) {
+                provider.evaluate(myFrameProxy, myDebuggerContext, expression.getExpression(), null, callback, expressionPosition);
+            }
+        }
+    }
 
-	@Override
-	public void evaluate(String expression, XEvaluationCallback callback, @Nullable XSourcePosition expressionPosition)
-	{
-		if(expressionPosition == null)
-		{
-			return;
-		}
+    @Override
+    public void evaluate(String expression, XEvaluationCallback callback, @Nullable XSourcePosition expressionPosition) {
+        if (expressionPosition == null) {
+            return;
+        }
 
-		FileType fileType = expressionPosition.getFile().getFileType();
-		if(fileType instanceof LanguageFileType)
-		{
-			DotNetDebuggerProvider provider = DotNetDebuggerProvider.getProvider(((LanguageFileType) fileType).getLanguage());
-			if(provider != null)
-			{
-				provider.evaluate(myFrameProxy, myDebuggerContext, expression, null, callback, expressionPosition);
-			}
-		}
-	}
+        FileType fileType = expressionPosition.getFile().getFileType();
+        if (fileType instanceof LanguageFileType languageFileType) {
+            DotNetDebuggerProvider provider = DotNetDebuggerProvider.getProvider(languageFileType.getLanguage().getID());
+            if (provider != null) {
+                provider.evaluate(myFrameProxy, myDebuggerContext, expression, null, callback, expressionPosition);
+            }
+        }
+    }
 }
