@@ -13,11 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package consulo.dotnet.debugger.impl.nodes;
 
 import consulo.application.util.function.CommonProcessors;
-import consulo.application.util.function.Processor;
 import consulo.dotnet.DotNetTypes;
 import consulo.dotnet.debugger.DotNetDebugContext;
 import consulo.dotnet.debugger.DotNetDebuggerSearchUtil;
@@ -34,6 +32,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -58,7 +57,7 @@ public class DotNetThisAsObjectValueNode extends DotNetAbstractVariableValueNode
     public DotNetThisAsObjectValueNode(DotNetDebugContext debuggerContext,
                                        DotNetStackFrameProxy frameProxy,
                                        DotNetTypeProxy type,
-                                       @Nullable final DotNetObjectValueProxy objectValueMirror) {
+                                       @Nullable DotNetObjectValueProxy objectValueMirror) {
         this(debuggerContext, frameProxy, type, objectValueMirror == null ? null : () -> objectValueMirror);
     }
 
@@ -104,9 +103,9 @@ public class DotNetThisAsObjectValueNode extends DotNetAbstractVariableValueNode
 
     @Override
     public void computeChildren(XCompositeNode node) {
-        final XValueChildrenList childrenList = new XValueChildrenList();
+        XValueChildrenList childrenList = new XValueChildrenList();
 
-        final Set<String> visited = new HashSet<>();
+        Set<String> visited = new HashSet<>();
         processFieldOrProperty(myType, myObjectValueMirrorGetter, fieldOrPropertyProxy -> {
             if (!visited.add(fieldOrPropertyProxy.getName())) {
                 return true;
@@ -119,7 +118,7 @@ public class DotNetThisAsObjectValueNode extends DotNetAbstractVariableValueNode
 
     private static boolean processFieldOrProperty(DotNetTypeProxy proxy,
                                                   @Nullable Supplier<DotNetObjectValueProxy> objectValueMirrorGetter,
-                                                  Processor<DotNetFieldOrPropertyProxy> processor) {
+                                                  Predicate<DotNetFieldOrPropertyProxy> processor) {
         DotNetFieldOrPropertyProxy[] fieldMirrors = DotNetDebuggerSearchUtil.getFieldAndProperties(proxy, true);
         for (DotNetFieldOrPropertyProxy fieldMirror : fieldMirrors) {
             if (!fieldMirror.isStatic() && objectValueMirrorGetter == null || fieldMirror.isStatic() && objectValueMirrorGetter != null) {
@@ -130,7 +129,7 @@ public class DotNetThisAsObjectValueNode extends DotNetAbstractVariableValueNode
                 continue;
             }
 
-            if (!processor.process(fieldMirror)) {
+            if (!processor.test(fieldMirror)) {
                 return false;
             }
         }
@@ -150,10 +149,7 @@ public class DotNetThisAsObjectValueNode extends DotNetAbstractVariableValueNode
             }
         }
 
-        if (DotNetDebuggerCompilerGenerateUtil.needSkipVariableByName(proxy.getName())) {
-            return true;
-        }
-        return false;
+        return DotNetDebuggerCompilerGenerateUtil.needSkipVariableByName(proxy.getName());
     }
 
     @Override
