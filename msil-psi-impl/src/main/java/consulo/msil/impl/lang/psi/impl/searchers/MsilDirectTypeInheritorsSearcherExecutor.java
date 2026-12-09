@@ -17,10 +17,8 @@ package consulo.msil.impl.lang.psi.impl.searchers;
 
 import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.application.ApplicationManager;
 import consulo.application.ReadAction;
 import consulo.application.progress.ProgressIndicatorProvider;
-import consulo.content.scope.SearchScope;
 import consulo.dotnet.psi.DotNetTypeDeclaration;
 import consulo.dotnet.psi.DotNetTypeList;
 import consulo.dotnet.psi.search.searches.DirectTypeInheritorsSearch;
@@ -33,63 +31,45 @@ import consulo.util.lang.StringUtil;
 
 import java.util.*;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 @ExtensionImpl
 public class MsilDirectTypeInheritorsSearcherExecutor implements DirectTypeInheritorsSearchExecutor {
     @Override
-    public boolean execute(final DirectTypeInheritorsSearch.SearchParameters p, final Predicate<? super DotNetTypeDeclaration> consumer) {
+    public boolean execute(DirectTypeInheritorsSearch.SearchParameters p, Predicate<? super DotNetTypeDeclaration> consumer) {
         String vmQName = p.getVmQName();
 
-		/*if(DotNetTypes.System_Object.equals(qualifiedName))
-        {
-			final SearchScope scope = useScope;
+        /*if (DotNetTypes.System_Object.equals(qualifiedName)) {
+            final SearchScope scope = useScope;
 
-			return AllClassesSearch.search(scope, aClass.getProject()).forEach(new Processor<DotNetTypeDeclaration>()
-			{
-				@Override
-				public boolean process(final DotNetTypeDeclaration typeDcl)
-				{
-					if(typeDcl.isInterface())
-					{
-						return consumer.process(typeDcl);
-					}
-					final DotNetTypeDeclaration superClass = typeDcl.getSuperClass();
-					if(superClass != null && DotNetTypes.System_Object.equals(ApplicationManager.getApplication().runReadAction(
-							new Computable<String>()
-					{
-						public String compute()
-						{
-							return superClass.getPresentableQName();
-						}
-					})))
-					{
-						return consumer.process(typeDcl);
-					}
-					return true;
-				}
-			});
-		}  */
+            return AllClassesSearch.search(scope, aClass.getProject()).forEach(typeDcl -> {
+                if (typeDcl.isInterface()) {
+                    return consumer.process(typeDcl);
+                }
+                final DotNetTypeDeclaration superClass = typeDcl.getSuperClass();
+                if (superClass != null && DotNetTypes.System_Object.equals(ReadAction.compute(superClass::getPresentableQName))) {
+                    return consumer.process(typeDcl);
+                }
+                return true;
+            });
+        }*/
 
-        SearchScope useScope = p.getScope();
-        final GlobalSearchScope scope = useScope instanceof GlobalSearchScope ? (GlobalSearchScope) useScope : new EverythingGlobalScope(p.getProject());
-        final String searchKey = MsilHelper.cutGenericMarker(StringUtil.getShortName(vmQName));
+        GlobalSearchScope scope = p.getScope() instanceof GlobalSearchScope gs ? gs : new EverythingGlobalScope(p.getProject());
+        String searchKey = MsilHelper.cutGenericMarker(StringUtil.getShortName(vmQName));
 
         if (StringUtil.isEmpty(searchKey)) {
             return true;
         }
 
-        Collection<DotNetTypeList> candidates = ApplicationManager.getApplication().runReadAction((Supplier<Collection<DotNetTypeList>>) () -> MsilExtendsListIndex.getInstance().get(searchKey, p
-            .getProject(), scope));
+        Collection<DotNetTypeList> candidates =
+            ReadAction.compute(() -> MsilExtendsListIndex.getInstance().get(searchKey, p.getProject(), scope));
 
         Map<String, List<DotNetTypeDeclaration>> classes = new HashMap<>();
 
         for (DotNetTypeList referenceList : candidates) {
             ProgressIndicatorProvider.checkCanceled();
 
-            ReadAction.run(() ->
-            {
-                final DotNetTypeDeclaration candidate = (DotNetTypeDeclaration) referenceList.getParent();
+            ReadAction.run(() -> {
+                DotNetTypeDeclaration candidate = (DotNetTypeDeclaration) referenceList.getParent();
                 if (!checkInheritance(p, vmQName, candidate)) {
                     return;
                 }
@@ -116,7 +96,7 @@ public class MsilDirectTypeInheritorsSearcherExecutor implements DirectTypeInher
     }
 
     @RequiredReadAction
-    private static boolean checkInheritance(final DirectTypeInheritorsSearch.SearchParameters p, final String vmQName, final DotNetTypeDeclaration candidate) {
+    private static boolean checkInheritance(DirectTypeInheritorsSearch.SearchParameters p, String vmQName, DotNetTypeDeclaration candidate) {
         return !p.isCheckInheritance() || candidate.isInheritor(vmQName, false);
     }
 }
