@@ -17,8 +17,7 @@
 package consulo.dotnet.psi.search.searches;
 
 import consulo.annotation.access.RequiredReadAction;
-import consulo.application.AccessRule;
-import consulo.application.ApplicationManager;
+import consulo.application.ReadAction;
 import consulo.application.progress.ProgressIndicatorProvider;
 import consulo.application.util.query.EmptyQuery;
 import consulo.application.util.query.ExtensibleQueryFactory;
@@ -32,8 +31,6 @@ import consulo.language.psi.scope.GlobalSearchScope;
 import consulo.language.psi.scope.PsiSearchScopeUtil;
 import consulo.logging.Logger;
 import consulo.project.Project;
-import consulo.util.lang.function.Condition;
-import consulo.util.lang.function.Conditions;
 import consulo.util.lang.ref.SimpleReference;
 
 import java.util.HashSet;
@@ -41,7 +38,6 @@ import java.util.Set;
 import java.util.Stack;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 /**
  * @author VISTALL
@@ -60,24 +56,28 @@ public class TypeInheritorsSearch extends ExtensibleQueryFactory<DotNetTypeDecla
         private final boolean myCheckDeep;
         private final boolean myCheckInheritance;
         private final Function<DotNetTypeDeclaration, DotNetTypeDeclaration> myTransformer;
-        private final Condition<String> myNameCondition;
+        private final Predicate<? super String> myNameCondition;
 
-        public SearchParameters(Project project,
-                                final String aClassQName,
-                                SearchScope scope,
-                                final boolean checkDeep,
-                                final boolean checkInheritance,
-                                Function<DotNetTypeDeclaration, DotNetTypeDeclaration> transformer) {
-            this(project, aClassQName, scope, checkDeep, checkInheritance, Conditions.<String>alwaysTrue(), transformer);
+        public SearchParameters(
+            Project project,
+            String aClassQName,
+            SearchScope scope,
+            boolean checkDeep,
+            boolean checkInheritance,
+            Function<DotNetTypeDeclaration, DotNetTypeDeclaration> transformer
+        ) {
+            this(project, aClassQName, scope, checkDeep, checkInheritance, str -> true, transformer);
         }
 
-        public SearchParameters(Project project,
-                                final String aClassQName,
-                                SearchScope scope,
-                                final boolean checkDeep,
-                                final boolean checkInheritance,
-                                final Condition<String> nameCondition,
-                                Function<DotNetTypeDeclaration, DotNetTypeDeclaration> transformer) {
+        public SearchParameters(
+            Project project,
+            String aClassQName,
+            SearchScope scope,
+            boolean checkDeep,
+            boolean checkInheritance,
+            Predicate<? super String> nameCondition,
+            Function<DotNetTypeDeclaration, DotNetTypeDeclaration> transformer
+        ) {
             myProject = project;
             myVmQName = aClassQName;
             myScope = scope;
@@ -91,7 +91,7 @@ public class TypeInheritorsSearch extends ExtensibleQueryFactory<DotNetTypeDecla
             return myVmQName;
         }
 
-        public Condition<String> getNameCondition() {
+        public Predicate<? super String> getNameCondition() {
             return myNameCondition;
         }
 
@@ -116,17 +116,16 @@ public class TypeInheritorsSearch extends ExtensibleQueryFactory<DotNetTypeDecla
         super(TypeInheritorsSearchExecutor.class);
     }
 
-    public static Query<DotNetTypeDeclaration> search(final DotNetTypeDeclaration typeDeclaration,
-                                                      SearchScope scope,
-                                                      final boolean checkDeep,
-                                                      final boolean checkInheritance,
-                                                      Function<DotNetTypeDeclaration, DotNetTypeDeclaration> transformer) {
-        String vmQName = ApplicationManager.getApplication().runReadAction((Supplier<String>) () -> {
-            if (typeDeclaration.hasModifier(DotNetModifier.SEALED)) {
-                return null;
-            }
-            return typeDeclaration.getVmQName();
-        });
+    public static Query<DotNetTypeDeclaration> search(
+        DotNetTypeDeclaration typeDeclaration,
+        SearchScope scope,
+        boolean checkDeep,
+        boolean checkInheritance,
+        Function<DotNetTypeDeclaration, DotNetTypeDeclaration> transformer
+    ) {
+        String vmQName = ReadAction.compute(
+            () -> typeDeclaration.hasModifier(DotNetModifier.SEALED) ? null : typeDeclaration.getVmQName()
+        );
         if (vmQName == null) {
             return EmptyQuery.getEmptyQuery();
         }
@@ -137,55 +136,62 @@ public class TypeInheritorsSearch extends ExtensibleQueryFactory<DotNetTypeDecla
         return INSTANCE.createQuery(parameters);
     }
 
-    public static Query<DotNetTypeDeclaration> search(final DotNetTypeDeclaration typeDeclaration,
-                                                      SearchScope scope,
-                                                      final boolean checkDeep,
-                                                      Function<DotNetTypeDeclaration, DotNetTypeDeclaration> transformer) {
+    public static Query<DotNetTypeDeclaration> search(
+        DotNetTypeDeclaration typeDeclaration,
+        SearchScope scope,
+        boolean checkDeep,
+        Function<DotNetTypeDeclaration, DotNetTypeDeclaration> transformer
+    ) {
         return search(typeDeclaration, scope, checkDeep, true, transformer);
     }
 
-    public static Query<DotNetTypeDeclaration> search(final DotNetTypeDeclaration typeDeclaration, final boolean checkDeep) {
+    public static Query<DotNetTypeDeclaration> search(DotNetTypeDeclaration typeDeclaration, boolean checkDeep) {
         return search(typeDeclaration, typeDeclaration.getUseScope(), checkDeep, DotNetPsiSearcher.DEFAULT_TRANSFORMER);
     }
 
-    public static Query<DotNetTypeDeclaration> search(final DotNetTypeDeclaration typeDeclaration,
-                                                      final boolean checkDeep,
-                                                      Function<DotNetTypeDeclaration, DotNetTypeDeclaration> transformer) {
+    public static Query<DotNetTypeDeclaration> search(
+        DotNetTypeDeclaration typeDeclaration,
+        boolean checkDeep,
+        Function<DotNetTypeDeclaration, DotNetTypeDeclaration> transformer
+    ) {
         return search(typeDeclaration, typeDeclaration.getUseScope(), checkDeep, transformer);
     }
 
-    public static Query<DotNetTypeDeclaration> search(DotNetTypeDeclaration typeDeclaration,
-                                                      Function<DotNetTypeDeclaration, DotNetTypeDeclaration> transformer) {
+    public static Query<DotNetTypeDeclaration> search(
+        DotNetTypeDeclaration typeDeclaration,
+        Function<DotNetTypeDeclaration, DotNetTypeDeclaration> transformer
+    ) {
         return search(typeDeclaration, true, transformer);
     }
 
     @RequiredReadAction
-    static boolean processInheritors(final Predicate<? super DotNetTypeDeclaration> consumer,
-                                     final String baseVmQName,
-                                     final SearchScope searchScope,
-                                     final SearchParameters parameters) {
-
+    static boolean processInheritors(
+        Predicate<? super DotNetTypeDeclaration> consumer,
+        String baseVmQName,
+        SearchScope searchScope,
+        SearchParameters parameters
+    ) {
         if (DotNetTypes.System.Object.equals(baseVmQName)) {
             return AllTypesSearch.search(searchScope, parameters.getProject(), parameters.getNameCondition()).forEach(aClass -> {
                 ProgressIndicatorProvider.checkCanceled();
-                final String qname1 = AccessRule.read(aClass::getVmQName);
+                String vmQName = ReadAction.compute(aClass::getVmQName);
 
-                return DotNetTypes.System.Object.equals(qname1) || consumer.test(parameters.myTransformer.apply(aClass));
+                return DotNetTypes.System.Object.equals(vmQName) || consumer.test(parameters.myTransformer.apply(aClass));
             });
         }
 
-        final SimpleReference<String> currentBase = SimpleReference.create(null);
-        final Stack<String> stack = new Stack<>();
+        SimpleReference<String> currentBase = SimpleReference.create(null);
+        Stack<String> stack = new Stack<>();
         // there are two sets for memory optimization: it's cheaper to hold FQN than PsiClass
-        final Set<String> processedFqns = new HashSet<>(); // FQN of processed classes if the class has one
+        Set<String> processedFqns = new HashSet<>(); // FQN of processed classes if the class has one
 
-        final Predicate<DotNetTypeDeclaration> processor = candidate -> {
+        Predicate<DotNetTypeDeclaration> processor = candidate -> {
             ProgressIndicatorProvider.checkCanceled();
 
-            final SimpleReference<Boolean> result = SimpleReference.create();
-            final SimpleReference<String> vmQNameRef = SimpleReference.create();
+            SimpleReference<Boolean> result = SimpleReference.create();
+            SimpleReference<String> vmQNameRef = SimpleReference.create();
 
-            ApplicationManager.getApplication().runReadAction(() -> {
+            ReadAction.run(() -> {
                 vmQNameRef.set(candidate.getVmQName());
                 if (parameters.isCheckInheritance() || parameters.isCheckDeep()) {
                     if (!candidate.isInheritor(currentBase.get(), false)) {
@@ -195,8 +201,10 @@ public class TypeInheritorsSearch extends ExtensibleQueryFactory<DotNetTypeDecla
                 }
 
                 if (PsiSearchScopeUtil.isInScope(searchScope, candidate)) {
-                    final String name = candidate.getName();
-                    if (name != null && parameters.getNameCondition().value(name) && !consumer.test(parameters.myTransformer.apply(candidate))) {
+                    String name = candidate.getName();
+                    if (name != null
+                        && parameters.getNameCondition().test(name)
+                        && !consumer.test(parameters.myTransformer.apply(candidate))) {
                         result.set(false);
                     }
                 }
@@ -213,7 +221,7 @@ public class TypeInheritorsSearch extends ExtensibleQueryFactory<DotNetTypeDecla
         };
         stack.push(baseVmQName);
 
-        final GlobalSearchScope projectScope = GlobalSearchScope.allScope(parameters.getProject());
+        GlobalSearchScope projectScope = GlobalSearchScope.allScope(parameters.getProject());
         while (!stack.isEmpty()) {
             ProgressIndicatorProvider.checkCanceled();
 
@@ -231,7 +239,7 @@ public class TypeInheritorsSearch extends ExtensibleQueryFactory<DotNetTypeDecla
         return true;
     }
 
-    private static boolean isSealed(final DotNetTypeDeclaration baseClass) {
-        return ApplicationManager.getApplication().runReadAction((Supplier<Boolean>) () -> baseClass.hasModifier(DotNetModifier.SEALED));
+    private static boolean isSealed(DotNetTypeDeclaration baseClass) {
+        return ReadAction.compute(() -> baseClass.hasModifier(DotNetModifier.SEALED));
     }
 }
