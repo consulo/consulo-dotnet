@@ -16,6 +16,7 @@
 
 package consulo.dotnet.run.impl.filters;
 
+import consulo.navigation.NavigationRunner;
 import consulo.content.scope.SearchScope;
 import consulo.dotnet.psi.DotNetTypeDeclaration;
 import consulo.dotnet.psi.resolve.DotNetPsiSearcher;
@@ -58,9 +59,9 @@ public class DotNetExceptionFilter implements Filter
 		public void navigate(Project project)
 		{
 			DotNetTypeDeclaration type = DotNetPsiSearcher.getInstance(project).findType(myType, mySearchScope);
-			if(type instanceof Navigatable)
+			if(type instanceof Navigatable navigatable)
 			{
-				((Navigatable) type).navigate(true);
+				NavigationRunner.navigate(project, navigatable, true);
 			}
 		}
 	}

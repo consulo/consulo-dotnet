@@ -1,5 +1,11 @@
 package consulo.msil.impl.ide.navigation;
 
+import consulo.navigation.NavigationRunner;
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.progress.ProgressManager;
@@ -92,11 +98,10 @@ public class MsilGotoClassContributor implements ChooseByNameContributorEx, Goto
         }
 
         @Override
-        @RequiredReadAction
-        public void navigate(final boolean requestFocus) {
-            DataManager.getInstance().getDataContextFromFocus().doWhenDone(dataContext -> {
-                Project project = dataContext.getData(Project.KEY);
-                assert project != null;
+        public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+            return Navigatable.uiNavigation(request -> {
+                boolean requestFocus = request.requestFocus();
+                Project project = myMsilClassEntry.getProject();
                 final Set<LanguageFileType> languageFileTypes = new HashSet<>();
                 Module[] modules = ModuleManager.getInstance(project).getModules();
                 List<MsilFileRepresentationProvider> extensions = MsilFileRepresentationProvider.EP_NAME.getExtensionList();
@@ -116,7 +121,7 @@ public class MsilGotoClassContributor implements ChooseByNameContributorEx, Goto
                 }
 
                 if (languageFileTypes.isEmpty()) {
-                    myMsilClassEntry.navigate(requestFocus);
+                    NavigationRunner.navigate(myMsilClassEntry, request);
                     return;
                 }
 
@@ -127,7 +132,9 @@ public class MsilGotoClassContributor implements ChooseByNameContributorEx, Goto
                         languageFileType,
                         myMsilClassEntry.getContainingFile().getVirtualFile()
                     );
-                    representationFile.navigate(requestFocus);
+                    if (representationFile != null) {
+                        NavigationRunner.navigate(representationFile, request);
+                    }
                     return;
                 }
 
@@ -149,7 +156,7 @@ public class MsilGotoClassContributor implements ChooseByNameContributorEx, Goto
                     @Override
                     public PopupStep onChosen(LanguageFileType selectedValue, boolean finalChoice) {
                         if (selectedValue == MsilFileType.INSTANCE) {
-                            myMsilClassEntry.navigate(requestFocus);
+                            NavigationRunner.navigate(project, myMsilClassEntry, requestFocus);
                             return FINAL_CHOICE;
                         }
 
@@ -157,7 +164,9 @@ public class MsilGotoClassContributor implements ChooseByNameContributorEx, Goto
                             selectedValue,
                             myMsilClassEntry.getContainingFile().getVirtualFile()
                         );
-                        representationFile.navigate(requestFocus);
+                        if (representationFile != null) {
+                            NavigationRunner.navigate(project, representationFile, requestFocus);
+                        }
                         return FINAL_CHOICE;
                     }
                 };
@@ -169,14 +178,8 @@ public class MsilGotoClassContributor implements ChooseByNameContributorEx, Goto
 
         @Override
         @RequiredReadAction
-        public boolean canNavigate() {
-            return myMsilClassEntry.canNavigate();
-        }
-
-        @Override
-        @RequiredReadAction
-        public boolean canNavigateToSource() {
-            return myMsilClassEntry.canNavigateToSource();
+        public NavigateOptions calcNavigateOptions() {
+            return myMsilClassEntry.calcNavigateOptions();
         }
 
         @Override

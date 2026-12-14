@@ -16,6 +16,7 @@
 
 package consulo.msil.representation;
 
+import consulo.navigation.NavigationRunner;
 import consulo.annotation.UsedInPlugin;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.language.psi.PsiElement;
@@ -32,7 +33,7 @@ import java.util.function.Consumer;
  */
 public class MsilRepresentationNavigateUtil
 {
-	public static final Consumer<PsiFile> DEFAULT_NAVIGATOR = file -> file.navigate(true);
+	public static final Consumer<PsiFile> DEFAULT_NAVIGATOR = file -> NavigationRunner.navigate(file.getProject(), file, true);
 
 	@RequiredReadAction
 	@UsedInPlugin

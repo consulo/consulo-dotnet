@@ -16,6 +16,11 @@
 
 package consulo.msil.impl.representation.projectView;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.language.psi.PsiFile;
 import consulo.msil.lang.psi.MsilFile;
@@ -52,9 +57,9 @@ public class MsilRepresentFileNode extends AbstractTreeNode<Pair<String, ? exten
 	}
 
 	@Override
-	public boolean canNavigate()
+	public NavigateOptions calcNavigateOptions()
 	{
-		return true;
+		return NavigateOptions.SOURCE;
 	}
 
 	@Override
@@ -64,16 +69,10 @@ public class MsilRepresentFileNode extends AbstractTreeNode<Pair<String, ? exten
 	}
 
 	@Override
-	@RequiredUIAccess
-	public void navigate(boolean requestFocus)
+	public Coroutine<NavigationRequest, NavigationResult> navigateAsync()
 	{
-		PsiFile representationFile = MsilFileRepresentationManager.getInstance(getProject()).getRepresentationFile(getValue().getSecond(),
-				myPsiFile);
-		if(representationFile == null)
-		{
-			return;
-		}
-		representationFile.navigate(requestFocus);
+		return Navigatable.navigationTo(request ->
+				MsilFileRepresentationManager.getInstance(getProject()).getRepresentationFile(getValue().getSecond(), myPsiFile));
 	}
 
 	@Override
