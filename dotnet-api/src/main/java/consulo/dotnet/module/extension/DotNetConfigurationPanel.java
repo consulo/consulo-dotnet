@@ -44,6 +44,7 @@ import consulo.ui.ex.toolbar.AddAction;
 import consulo.ui.ex.toolbar.ToolbarDecoratorBuilderFactory;
 import consulo.ui.layout.DockLayout;
 import consulo.ui.layout.LabeledLayout;
+import consulo.ui.layout.LabeledLayoutStyle;
 import consulo.ui.layout.VerticalLayout;
 import consulo.ui.model.FlatDataModel;
 import consulo.ui.model.MutableFlatDataModel;
@@ -182,7 +183,11 @@ public final class DotNetConfigurationPanel {
             })
             .build();
 
-        return LabeledLayout.create(LocalizeValue.of(DotNetBundle.message("preprocessor.variables.label")), decorated);
+        return LabeledLayout.create(
+            LocalizeValue.of(DotNetBundle.message("preprocessor.variables.label")),
+            decorated,
+            LabeledLayoutStyle.NO_INDENT
+        );
     }
 
     @RequiredUIAccess
