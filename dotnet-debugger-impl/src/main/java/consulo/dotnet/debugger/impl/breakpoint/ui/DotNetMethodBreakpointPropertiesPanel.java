@@ -19,106 +19,74 @@ package consulo.dotnet.debugger.impl.breakpoint.ui;
 import consulo.dotnet.debugger.impl.breakpoint.properties.DotNetMethodBreakpointProperties;
 import consulo.execution.debug.breakpoint.XLineBreakpoint;
 import consulo.execution.debug.breakpoint.ui.XBreakpointCustomPropertiesPanel;
+import consulo.localize.LocalizeValue;
+import consulo.ui.CheckBox;
+import consulo.ui.Component;
+import consulo.ui.ValueComponent;
 import consulo.ui.annotation.RequiredUIAccess;
-import consulo.ui.ex.awt.IdeBorderFactory;
-import consulo.ui.ex.awt.util.DialogUtil;
-
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import consulo.ui.event.ComponentEventListener;
+import consulo.ui.event.ValueComponentEvent;
+import consulo.ui.layout.LabeledLayout;
+import consulo.ui.layout.VerticalLayout;
 
 /**
  * @author VISTALL
  * @since 03.05.2016
  */
-public class DotNetMethodBreakpointPropertiesPanel extends XBreakpointCustomPropertiesPanel<XLineBreakpoint<DotNetMethodBreakpointProperties>>
-{
-	private JCheckBox myWatchEntryCheckBox;
-	private JCheckBox myWatchExitCheckBox;
+public class DotNetMethodBreakpointPropertiesPanel extends XBreakpointCustomPropertiesPanel<XLineBreakpoint<DotNetMethodBreakpointProperties>> {
+    private CheckBox myWatchEntryCheckBox;
+    private CheckBox myWatchExitCheckBox;
 
-	@Override
-	public JComponent getComponent()
-	{
-		JPanel panel, comboBoxPanel;
+    @Override
+    @RequiredUIAccess
+    public Component getUIComponent() {
+        myWatchEntryCheckBox = CheckBox.create(LocalizeValue.localizeTODO("Method entry"));
+        myWatchExitCheckBox = CheckBox.create(LocalizeValue.localizeTODO("Method exit"));
 
-		myWatchEntryCheckBox = new JCheckBox("Method entry");
-		myWatchExitCheckBox = new JCheckBox("Method exit");
-		DialogUtil.registerMnemonic(myWatchEntryCheckBox);
-		DialogUtil.registerMnemonic(myWatchExitCheckBox);
+        VerticalLayout watchLayout = VerticalLayout.create();
+        watchLayout.add(myWatchEntryCheckBox);
+        watchLayout.add(myWatchExitCheckBox);
 
+        ComponentEventListener<ValueComponent<Boolean>, ValueComponentEvent<Boolean>> listener = valueEvent -> {
+            Component source = valueEvent.getComponent();
+            if (!myWatchEntryCheckBox.getValue() && !myWatchExitCheckBox.getValue()) {
+                CheckBox toCheck = null;
+                if (myWatchEntryCheckBox.equals(source)) {
+                    toCheck = myWatchExitCheckBox;
+                }
+                else if (myWatchExitCheckBox.equals(source)) {
+                    toCheck = myWatchEntryCheckBox;
+                }
+                if (toCheck != null) {
+                    toCheck.setValue(true);
+                }
+            }
+        };
+        myWatchEntryCheckBox.addValueListener(listener);
+        myWatchExitCheckBox.addValueListener(listener);
+        return LabeledLayout.create(LocalizeValue.localizeTODO("Watch events"), watchLayout);
+    }
 
-		Box watchBox = Box.createVerticalBox();
-		panel = new JPanel(new BorderLayout());
-		panel.add(myWatchEntryCheckBox, BorderLayout.NORTH);
-		watchBox.add(panel);
-		panel = new JPanel(new BorderLayout());
-		panel.add(myWatchExitCheckBox, BorderLayout.NORTH);
-		watchBox.add(panel);
+    @Override
+    @RequiredUIAccess
+    public void loadFrom(XLineBreakpoint<DotNetMethodBreakpointProperties> breakpoint) {
+        DotNetMethodBreakpointProperties properties = breakpoint.getProperties();
+        if (properties == null) {
+            return;
+        }
+        myWatchEntryCheckBox.setValue(properties.METHOD_ENTRY, false);
+        myWatchExitCheckBox.setValue(properties.METHOD_EXIT, false);
+    }
 
-		panel = new JPanel(new BorderLayout());
-		comboBoxPanel = new JPanel(new BorderLayout());
-		comboBoxPanel.add(watchBox, BorderLayout.CENTER);
-		comboBoxPanel.add(Box.createHorizontalStrut(3), BorderLayout.WEST);
-		comboBoxPanel.add(Box.createHorizontalStrut(3), BorderLayout.EAST);
-		panel.add(comboBoxPanel, BorderLayout.NORTH);
-		panel.setBorder(IdeBorderFactory.createTitledBorder("Watch events", true));
+    @Override
+    @RequiredUIAccess
+    public void saveTo(XLineBreakpoint<DotNetMethodBreakpointProperties> breakpoint) {
+        DotNetMethodBreakpointProperties properties = breakpoint.getProperties();
+        if (properties == null) {
+            return;
+        }
 
-		ActionListener listener = new ActionListener()
-		{
-			@Override
-			public void actionPerformed(ActionEvent e)
-			{
-				JCheckBox toCheck = null;
-				if(!myWatchEntryCheckBox.isSelected() && !myWatchExitCheckBox.isSelected())
-				{
-					Object source = e.getSource();
-					if(myWatchEntryCheckBox.equals(source))
-					{
-						toCheck = myWatchExitCheckBox;
-					}
-					else if(myWatchExitCheckBox.equals(source))
-					{
-						toCheck = myWatchEntryCheckBox;
-					}
-					if(toCheck != null)
-					{
-						toCheck.setSelected(true);
-					}
-				}
-			}
-		};
-		myWatchEntryCheckBox.addActionListener(listener);
-		myWatchExitCheckBox.addActionListener(listener);
-
-		return panel;
-	}
-
-	@RequiredUIAccess
-	@Override
-	public void loadFrom(XLineBreakpoint<DotNetMethodBreakpointProperties> breakpoint)
-	{
-		DotNetMethodBreakpointProperties properties = breakpoint.getProperties();
-		if(properties == null)
-		{
-			return;
-		}
-
-		myWatchEntryCheckBox.setSelected(properties.METHOD_ENTRY);
-		myWatchExitCheckBox.setSelected(properties.METHOD_EXIT);
-	}
-
-	@RequiredUIAccess
-	@Override
-	public void saveTo(XLineBreakpoint<DotNetMethodBreakpointProperties> breakpoint)
-	{
-		DotNetMethodBreakpointProperties properties = breakpoint.getProperties();
-		if(properties == null)
-		{
-			return;
-		}
-
-		properties.METHOD_ENTRY = myWatchEntryCheckBox.isSelected();
-		properties.METHOD_EXIT = myWatchExitCheckBox.isSelected();
-	}
+        properties.METHOD_ENTRY = myWatchEntryCheckBox.getValue();
+        properties.METHOD_EXIT = myWatchExitCheckBox.getValue();
+    }
 }
